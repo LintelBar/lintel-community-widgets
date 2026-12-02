@@ -1,0 +1,1120 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://lintel.klemer.dev/docs/schema/widget.schema.json",
+  "title": "Lintel Widget Manifest",
+  "description": "Lintel v1 widget.json manifest format for declarative widgets (apiVersion 1.0+) and experimental JavaScript script widgets (apiVersion 1.1+). The runtime also enforces documented cross-field rules.",
+  "type": "object",
+  "required": [
+    "manifestVersion",
+    "apiVersion",
+    "id",
+    "name",
+    "version",
+    "runtime",
+    "bar"
+  ],
+  "properties": {
+    "manifestVersion": {
+      "type": "integer",
+      "const": 1,
+      "description": "Manifest format version; always 1."
+    },
+    "apiVersion": {
+      "type": "string",
+      "pattern": "^\\d+\\.\\d+$",
+      "description": "Major.minor API version. Declarative widgets use 1.0 (or 1.1 when using actions, tone, iconTone, button, or buttons); experimental script widgets (and toggle items) require 1.1 or higher."
+    },
+    "id": {
+      "type": "string",
+      "maxLength": 128,
+      "pattern": "^[a-z0-9-]+(\\.[a-z0-9-]+)+$",
+      "description": "Stable reverse-domain identifier. It must match the folder name and cannot use an ID reserved for a native widget."
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64,
+      "description": "Name displayed to users; 1 to 64 characters."
+    },
+    "version": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Package version as non-empty text."
+    },
+    "runtime": {
+      "type": "string",
+      "enum": [
+        "declarative",
+        "script"
+      ],
+      "description": "Runtime type: 'declarative' (JSON only, no executable code) or 'script' (experimental sandboxed JavaScript runtime; requires apiVersion >= 1.1 and the script block)."
+    },
+    "script": {
+      "$ref": "#/$defs/script"
+    },
+    "category": {
+      "type": "string",
+      "enum": [
+        "system",
+        "media",
+        "productivity",
+        "communication",
+        "weather",
+        "games",
+        "dev",
+        "utilities"
+      ],
+      "description": "Hub category: system, media, productivity, communication, weather, games, dev, or utilities. Defaults to utilities."
+    },
+    "summary": {
+      "type": "string",
+      "maxLength": 120,
+      "description": "Short Hub summary, up to 120 characters."
+    },
+    "permissions": {
+      "type": "array",
+      "description": "Capabilities requested from the user. Every capability used in data or script ctx calls must be declared here; duplicate capabilities are rejected.",
+      "items": {
+        "$ref": "#/$defs/permission"
+      }
+    },
+    "settings": {
+      "$ref": "#/$defs/settings"
+    },
+    "secrets": {
+      "type": "array",
+      "maxItems": 8,
+      "description": "Experimental (script runtime). Up to 8 user-configured secrets stored with Windows DPAPI and injected by the host only into authorized HTTP headers.",
+      "items": {
+        "$ref": "#/$defs/secret"
+      }
+    },
+    "data": {
+      "type": "object",
+      "maxProperties": 8,
+      "description": "Named data subscriptions. Every capability must also appear in permissions. Maximum 8 sources. Keys 'settings' and 'script' are reserved.",
+      "propertyNames": {
+        "pattern": "^[A-Za-z_][A-Za-z0-9_-]*$",
+        "not": {
+          "enum": [
+            "settings",
+            "script"
+          ]
+        }
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/dataSource"
+      }
+    },
+    "bar": {
+      "$ref": "#/$defs/bar"
+    },
+    "popover": {
+      "$ref": "#/$defs/popover"
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "runtime": {
+            "const": "script"
+          }
+        },
+        "required": [
+          "runtime"
+        ]
+      },
+      "then": {
+        "required": [
+          "script"
+        ],
+        "properties": {
+          "apiVersion": {
+            "pattern": "^(1\\.[1-9]\\d*|[2-9]\\d*\\.\\d+)$"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "runtime": {
+            "const": "declarative"
+          }
+        },
+        "required": [
+          "runtime"
+        ]
+      },
+      "then": {
+        "not": {
+          "required": [
+            "script"
+          ]
+        },
+        "properties": {
+          "bar": {
+            "properties": {
+              "action": {
+                "not": {
+                  "pattern": "^script:"
+                }
+              }
+            }
+          },
+          "popover": {
+            "properties": {
+              "items": {
+                "items": {
+                  "properties": {
+                    "type": {
+                      "not": {
+                        "const": "toggle"
+                      }
+                    },
+                    "action": {
+                      "not": {
+                        "pattern": "^script:"
+                      }
+                    },
+                    "items": {
+                      "items": {
+                        "properties": {
+                          "action": {
+                            "not": {
+                              "pattern": "^script:"
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "apiVersion": {
+            "pattern": "^1\\.0$"
+          }
+        },
+        "required": [
+          "apiVersion"
+        ]
+      },
+      "then": {
+        "properties": {
+          "bar": {
+            "allOf": [
+              {
+                "not": {
+                  "required": [
+                    "action"
+                  ]
+                }
+              },
+              {
+                "not": {
+                  "required": [
+                    "tone"
+                  ]
+                }
+              },
+              {
+                "not": {
+                  "required": [
+                    "iconTone"
+                  ]
+                }
+              }
+            ]
+          },
+          "popover": {
+            "properties": {
+              "items": {
+                "items": {
+                  "properties": {
+                    "type": {
+                      "not": {
+                        "enum": [
+                          "button",
+                          "toggle",
+                          "buttons"
+                        ]
+                      }
+                    }
+                  },
+                  "allOf": [
+                    {
+                      "not": {
+                        "required": [
+                          "action"
+                        ]
+                      }
+                    },
+                    {
+                      "not": {
+                        "required": [
+                          "tone"
+                        ]
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "script": {
+      "type": "object",
+      "required": [
+        "entry"
+      ],
+      "description": "Experimental script runtime configuration. Required when runtime is 'script'.",
+      "properties": {
+        "entry": {
+          "type": "string",
+          "minLength": 4,
+          "pattern": "^(?![/\\\\])(?![A-Za-z]:)(?!.*(?:^|[/\\\\])\\.\\.(?:[/\\\\]|$))(?!.*:).+\\.(?:js|mjs)$",
+          "description": "Relative path to the entry module (.js or .mjs) inside the widget package. Must not use '..', absolute paths, reparse points, or alternate data streams."
+        },
+        "intervalSeconds": {
+          "type": "integer",
+          "minimum": 5,
+          "default": 30,
+          "description": "Optional interval in seconds between periodic update() runs without events. Minimum 5, default 30."
+        },
+        "ui": {
+          "type": "boolean",
+          "default": false,
+          "description": "Experimental (apiVersion 1.1+). When true, update(ctx) and action handlers may return { data?, ui? } to dynamically replace bar and popover with a host-validated UI tree. Defaults to false (return value is published directly as the reserved 'script' data source)."
+        },
+        "trust": {
+          "type": "string",
+          "enum": [
+            "sandboxed",
+            "full"
+          ],
+          "default": "sandboxed",
+          "description": "Experimental. \"full\" grants host file read/list/write, process execution and unrestricted http(s) networking without scopes; requires the user to enable \"Allow full-access widgets\". Defaults to \"sandboxed\"."
+        }
+      }
+    },
+    "secret": {
+      "type": "object",
+      "required": [
+        "key",
+        "label",
+        "hosts"
+      ],
+      "description": "Secret declaration for script widgets. Values are stored outside the package in Windows DPAPI and exposed to scripts only as opaque handles.",
+      "properties": {
+        "key": {
+          "type": "string",
+          "pattern": "^[A-Za-z_][A-Za-z0-9_-]*$",
+          "description": "Unique secret identifier referenced by ctx.secret(key, template?) and ctx.hasSecret(key)."
+        },
+        "label": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Label shown for the password input in widget settings."
+        },
+        "hosts": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Exact HTTPS hostname allowed to receive this secret."
+          },
+          "description": "Hosts permitted to receive this secret in HTTP request headers. Every host must also be declared in permissions[].scope.hosts."
+        }
+      }
+    },
+    "permission": {
+      "type": "object",
+      "required": [
+        "capability"
+      ],
+      "properties": {
+        "capability": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Data or network capability provided by Lintel, such as system.cpu, system.gpu, network.ping, location.approximate, weather, http.get, http.post (experimental, script runtime), fs.read (experimental, script runtime), or media.control (action-only)."
+        },
+        "required": {
+          "type": "boolean",
+          "default": true,
+          "description": "Whether the capability is essential to the widget. Defaults to true."
+        },
+        "scope": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "description": "Optional capability scope. http.get, http.post, and network.ping require at least one valid host under hosts. fs.read requires at least one path pattern under paths."
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "capability": {
+                "enum": [
+                  "http.get",
+                  "http.post",
+                  "network.ping"
+                ]
+              }
+            },
+            "required": [
+              "capability"
+            ]
+          },
+          "then": {
+            "required": [
+              "scope"
+            ],
+            "properties": {
+              "scope": {
+                "type": "object",
+                "required": [
+                  "hosts"
+                ],
+                "properties": {
+                  "hosts": {
+                    "type": "array",
+                    "minItems": 1,
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "description": "Exact HTTPS hostname allowed for this permission."
+                    },
+                    "description": "Hosts allowed for this HTTP permission."
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "capability": {
+                "const": "fs.read"
+              }
+            },
+            "required": [
+              "capability"
+            ]
+          },
+          "then": {
+            "required": [
+              "scope"
+            ],
+            "properties": {
+              "scope": {
+                "type": "object",
+                "required": [
+                  "paths"
+                ],
+                "properties": {
+                  "paths": {
+                    "type": "array",
+                    "minItems": 1,
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 512,
+                      "pattern": "^(%USERPROFILE%|%APPDATA%|%LOCALAPPDATA%|~|[A-Za-z]:)([\\\\/](?!\\.\\.(?:[\\\\/]|$))[^*:%\\\\/]+)*([\\\\/]\\*\\*?)?$",
+                      "description": "Exact file, dir\\\\* (direct children) or dir\\\\** (recursive). Absolute or starting with %USERPROFILE%, %APPDATA%, %LOCALAPPDATA% or ~. No .., ADS or inner wildcards."
+                    },
+                    "description": "Local paths the script may read via ctx.fs.read."
+                  }
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "settings": {
+      "type": "object",
+      "description": "Schema for settings in a Lintel widget manifest.",
+      "properties": {
+        "version": {
+          "type": "integer",
+          "minimum": 1,
+          "default": 1,
+          "description": "Settings schema revision; integer >= 1, defaults to 1."
+        },
+        "fields": {
+          "type": "array",
+          "maxItems": 32,
+          "description": "Settings fields shown in widget configuration; maximum 32.",
+          "items": {
+            "$ref": "#/$defs/settingField"
+          }
+        }
+      }
+    },
+    "settingField": {
+      "type": "object",
+      "required": [
+        "key",
+        "type",
+        "label"
+      ],
+      "properties": {
+        "key": {
+          "type": "string",
+          "pattern": "^[A-Za-z_][A-Za-z0-9_-]*$",
+          "description": "Binding key using letters, digits, underscore, or hyphen, starting with a letter or underscore."
+        },
+        "type": {
+          "type": "string",
+          "enum": [
+            "text",
+            "number",
+            "boolean",
+            "choice"
+          ],
+          "description": "Type constrained by the listed enum values."
+        },
+        "label": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Label shown to the user."
+        },
+        "default": {
+          "description": "Initial value matching the setting type. For choice, it must match an option value."
+        },
+        "options": {
+          "type": "array",
+          "minItems": 1,
+          "description": "Options required for choice settings. Each option is a string or an object with value and optional label.",
+          "items": {
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "object",
+                "required": [
+                  "value"
+                ],
+                "properties": {
+                  "value": {
+                    "type": "string",
+                    "description": "Value displayed or stored, depending on the component."
+                  },
+                  "label": {
+                    "type": "string",
+                    "description": "Label shown to the user."
+                  }
+                }
+              }
+            ]
+          }
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "choice"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "required": [
+              "options"
+            ]
+          }
+        }
+      ]
+    },
+    "dataSource": {
+      "type": "object",
+      "required": [
+        "capability"
+      ],
+      "properties": {
+        "capability": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Data capability provided by Lintel, such as system.cpu, network.publicIp, network.ping, location.approximate, weather, or http.get. media.control and http.post are not data sources."
+        },
+        "schemaVersion": {
+          "type": "integer",
+          "minimum": 1,
+          "default": 1,
+          "description": "Capability data schema version; integer >= 1, defaults to 1."
+        },
+        "params": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "description": "Capability parameters; supports {settings.key} bindings. http.get uses an HTTPS url and optional intervalSeconds (minimum 30, default 300). network.ping requires host (hostname or IP) and optional intervalSeconds (minimum 5, default 10). weather accepts optional units (metric|imperial) and latitude/longitude (both or neither). system.*, network.publicIp and location.approximate need no parameters."
+        }
+      }
+    },
+    "tone": {
+      "type": "string",
+      "enum": [
+        "default",
+        "muted",
+        "accent",
+        "success",
+        "warning",
+        "danger"
+      ],
+      "description": "Experimental (apiVersion 1.1+). Optional semantic tone mapped to host theme tokens: default, muted, accent, success, warning, or danger. Supported on bar, text, row, and progress. Free-form colors are not supported."
+    },
+    "action": {
+      "type": "string",
+      "pattern": "^(script:[A-Za-z_][A-Za-z0-9_-]*|open:.+|copy:.+|media\\.control:(play|pause|playPause|next|previous))$",
+      "description": "User action triggered on click (requires apiVersion 1.1+): 'script:<name>' (script runtime only; invokes actions.<name>(ctx, payload)), 'open:<url>' (opens an http/https URL in the default browser; supports bindings), 'copy:<text>' (copies text to the clipboard; supports bindings), or 'media.control:<play|pause|playPause|next|previous>' (experimental; controls the current media session; requires the media.control permission)."
+    },
+    "scriptAction": {
+      "type": "string",
+      "pattern": "^script:[A-Za-z_][A-Za-z0-9_-]*$",
+      "description": "Script-only action handler 'script:<name>' (requires runtime 'script' and apiVersion 1.1+). Required by 'toggle' items; invokes actions.<name>(ctx, { value })."
+    },
+    "buttonItem": {
+      "type": "object",
+      "required": [
+        "label",
+        "action"
+      ],
+      "description": "Button entry inside a 'buttons' horizontal row (experimental, requires apiVersion 1.1+). Supports open:, copy:, or (in script widgets) script: actions.",
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "button",
+          "description": "Optional inside 'buttons.items'; if present, must be 'button'."
+        },
+        "label": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Required button label shown to the user; supports bindings."
+        },
+        "icon": {
+          "type": "string",
+          "description": "Optional icon glyph displayed in the button."
+        },
+        "style": {
+          "type": "string",
+          "enum": [
+            "primary",
+            "secondary",
+            "danger"
+          ],
+          "description": "Optional visual button style: primary, secondary, or danger."
+        },
+        "action": {
+          "$ref": "#/$defs/action"
+        },
+        "disabled": {
+          "type": "boolean",
+          "default": false,
+          "description": "Optional disabled state for the button."
+        }
+      }
+    },
+    "bar": {
+      "type": "object",
+      "description": "Schema for bar in a Lintel widget manifest. Required even when script.ui is true (used before the first update and on error without a previous valid UI).",
+      "anyOf": [
+        {
+          "required": [
+            "icon"
+          ]
+        },
+        {
+          "required": [
+            "text"
+          ]
+        }
+      ],
+      "properties": {
+        "icon": {
+          "type": "string",
+          "description": "Segoe Fluent Icons glyph shown in the bar, usually written as a JSON Unicode escape."
+        },
+        "text": {
+          "type": "string",
+          "description": "Text or caption; supports bindings where applicable."
+        },
+        "tooltip": {
+          "type": "string",
+          "description": "Tooltip shown on hover; supports bindings."
+        },
+        "tone": {
+          "$ref": "#/$defs/tone"
+        },
+        "iconTone": {
+          "$ref": "#/$defs/tone",
+          "description": "Experimental (apiVersion 1.1+). Overrides tone for the bar icon only. Omit to inherit bar.tone. Use default to use the theme's normal icon color."
+        },
+        "action": {
+          "$ref": "#/$defs/action"
+        }
+      }
+    },
+    "popover": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "description": "Schema for popover in a Lintel widget manifest.",
+      "properties": {
+        "width": {
+          "type": "number",
+          "minimum": 160,
+          "maximum": 640,
+          "description": "Popover width in UI units, from 160 to 640."
+        },
+        "items": {
+          "type": "array",
+          "maxItems": 32,
+          "description": "Popover components, up to 32 items.",
+          "items": {
+            "$ref": "#/$defs/popoverItem"
+          }
+        }
+      },
+      "required": [
+        "items"
+      ]
+    },
+    "popoverItem": {
+      "type": "object",
+      "required": [
+        "type"
+      ],
+      "description": "Schema for popoverItem in a Lintel widget manifest. Interactive items 'button' and 'buttons' require apiVersion 1.1+; 'toggle' requires runtime 'script' and apiVersion 1.1+.",
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": [
+            "title",
+            "text",
+            "row",
+            "chart",
+            "progress",
+            "list",
+            "separator",
+            "button",
+            "toggle",
+            "buttons",
+            "tabs"
+          ],
+          "description": "Component type. 'button' and 'buttons' are experimental and require apiVersion 1.1+; 'toggle' is experimental and requires runtime 'script' and apiVersion 1.1+."
+        },
+        "text": {
+          "type": "string",
+          "description": "Text or caption; supports bindings where applicable."
+        },
+        "label": {
+          "type": "string",
+          "description": "Label shown to the user."
+        },
+        "value": {
+          "type": [
+            "string",
+            "boolean"
+          ],
+          "description": "String value for row/chart/progress/list items, or boolean state for 'toggle' items."
+        },
+        "series": {
+          "type": "string",
+          "description": "Path to a numeric list for a chart; series or value must be a string."
+        },
+        "amount": {
+          "type": "string",
+          "description": "Path to a numeric value for progress; required for this type."
+        },
+        "source": {
+          "type": "string",
+          "description": "Path to a list for a list component; required for this type."
+        },
+        "field": {
+          "type": "string",
+          "description": "Numeric property in chart series objects, when applicable."
+        },
+        "max": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "Chart/progress upper bound or list row count (1 to 20)."
+        },
+        "tone": {
+          "$ref": "#/$defs/tone"
+        },
+        "icon": {
+          "type": "string",
+          "description": "Optional icon glyph for 'button' items."
+        },
+        "style": {
+          "type": "string",
+          "enum": [
+            "primary",
+            "secondary",
+            "danger"
+          ],
+          "description": "Optional visual style for 'button' items: primary, secondary, or danger."
+        },
+        "disabled": {
+          "type": "boolean",
+          "default": false,
+          "description": "Optional disabled state for 'button' and 'toggle' items."
+        },
+        "items": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 4,
+          "description": "Up to 4 button items displayed in a row for the 'buttons' component (experimental, requires apiVersion 1.1+).",
+          "items": {
+            "$ref": "#/$defs/buttonItem"
+          }
+        },
+        "action": {
+          "$ref": "#/$defs/action"
+        },
+        "tabs": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 8,
+          "description": "Tab definitions with unique, case-sensitive IDs.",
+          "items": {
+            "$ref": "#/$defs/popoverTab"
+          }
+        },
+        "selected": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Initial tab ID or binding that resolves to a tab ID. Defaults to the first tab."
+        },
+        "labels": {
+          "enum": ["auto", "icons"],
+          "default": "auto",
+          "description": "Header labels. auto shows icon and title, and switches to icons only when titles do not fit. icons always shows only the icons of tabs that have one; the title stays as tooltip."
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "title"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "required": [
+              "text"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "text"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "required": [
+              "text"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "row"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "required": [
+              "label"
+            ],
+            "properties": {
+              "value": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "chart"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "anyOf": [
+              {
+                "required": [
+                  "series"
+                ]
+              },
+              {
+                "required": [
+                  "value"
+                ]
+              }
+            ],
+            "properties": {
+              "value": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "progress"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "required": [
+              "amount"
+            ],
+            "properties": {
+              "value": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "list"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "required": [
+              "source",
+              "label"
+            ],
+            "properties": {
+              "value": {
+                "type": "string"
+              },
+              "max": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 20
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "button"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "required": [
+              "label",
+              "action"
+            ],
+            "properties": {
+              "label": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "toggle"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "required": [
+              "label",
+              "value",
+              "action"
+            ],
+            "properties": {
+              "label": {
+                "type": "string",
+                "minLength": 1
+              },
+              "value": {
+                "type": "boolean"
+              },
+              "action": {
+                "$ref": "#/$defs/scriptAction"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "buttons"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "required": [
+              "items"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "tabs"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "required": [
+              "tabs"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "enum": [
+                  "title",
+                  "chart",
+                  "list",
+                  "separator",
+                  "button",
+                  "toggle",
+                  "buttons",
+                  "tabs"
+                ]
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "not": {
+              "required": [
+                "tone"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "popoverTab": {
+      "type": "object",
+      "required": [
+        "id",
+        "title",
+        "children"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "\\S",
+          "description": "Unique, case-sensitive ID within this tab group."
+        },
+        "title": {
+          "type": "string",
+          "pattern": "\\S",
+          "description": "Literal label shown in the tab header."
+        },
+        "icon": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Optional Hugeicons export name supported by Lintel."
+        },
+        "children": {
+          "type": "array",
+          "maxItems": 32,
+          "items": {
+            "$ref": "#/$defs/popoverItem",
+            "properties": {
+              "type": {
+                "not": {
+                  "const": "tabs"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

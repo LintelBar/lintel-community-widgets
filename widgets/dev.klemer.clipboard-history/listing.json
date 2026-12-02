@@ -1,0 +1,12 @@
+{
+  "author": {
+    "name": "Jaison Klemer",
+    "github": "jaisonklemer",
+    "url": "https://github.com/jaisonklemer"
+  },
+  "description": "Keeps a local history of copied text and images right in your Lintel bar. Click any entry to restore it to the Windows clipboard, pin favorites so they are never trimmed, remove individual items, or clear history in one click. All captured snippets and images are stored locally under %LOCALAPPDATA%\\Lintel\\clipboard-history.",
+  "tags": ["clipboard", "history", "productivity", "images", "utilities"],
+  "license": "MIT",
+  "minLintelVersion": "0.1.0",
+  "fullAccessReason": "Lintel does not expose a native sandboxed clipboard read/image-write capability yet. This widget invokes powershell.exe in STA mode to read and restore Windows.Forms.Clipboard text/images and caches full clipboard payloads locally under %LOCALAPPDATA%\\Lintel\\clipboard-history. It makes zero network requests."
+}

@@ -1,0 +1,22 @@
+{
+  "name": "lintel-community-widgets",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Official community widget registry and security audit pipeline for Lintel.",
+  "scripts": {
+    "validate": "node scripts/validate.mjs",
+    "scan": "node scripts/security-scan.mjs",
+    "check": "node scripts/validate.mjs && node scripts/security-scan.mjs",
+    "build": "node scripts/build-registry.mjs",
+    "upload-r2": "node scripts/upload-r2.mjs",
+    "ai-review": "node scripts/ai-review.mjs"
+  },
+  "dependencies": {
+    "@aws-sdk/client-s3": "^3.758.0",
+    "acorn": "^8.14.1",
+    "ajv": "^8.17.1",
+    "ajv-formats": "^3.0.1",
+    "jszip": "^3.10.1"
+  }
+}
