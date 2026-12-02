@@ -7,6 +7,7 @@ on:
       - "widgets/**"
       - "revoked.json"
       - "scripts/**"
+      - ".github/workflows/publish.yml"
   workflow_dispatch:
 
 permissions:
@@ -44,20 +45,29 @@ jobs:
         run: npm run build
 
       - name: Upload registry and packages to Cloudflare R2
-        if: ${{ secrets.R2_ACCOUNT_ID != '' && secrets.R2_ACCESS_KEY_ID != '' && secrets.R2_SECRET_ACCESS_KEY != '' && secrets.R2_BUCKET_NAME != '' }}
         env:
-          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID || vars.R2_ACCOUNT_ID }}
           R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
           R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
-          R2_BUCKET_NAME: ${{ secrets.R2_BUCKET_NAME }}
-        run: npm run upload-r2
-
-      - name: Notice when R2 secrets are not configured yet
-        if: ${{ secrets.R2_ACCOUNT_ID == '' || secrets.R2_ACCESS_KEY_ID == '' || secrets.R2_SECRET_ACCESS_KEY == '' || secrets.R2_BUCKET_NAME == '' }}
+          R2_BUCKET_NAME: ${{ secrets.R2_BUCKET_NAME || vars.R2_BUCKET_NAME }}
         run: |
-          echo "::warning::Cloudflare R2 secrets are not configured yet. Registry built into dist/ but upload was skipped."
+          MISSING=""
+          [ -z "$R2_ACCOUNT_ID" ] && MISSING="$MISSING R2_ACCOUNT_ID"
+          [ -z "$R2_ACCESS_KEY_ID" ] && MISSING="$MISSING R2_ACCESS_KEY_ID"
+          [ -z "$R2_SECRET_ACCESS_KEY" ] && MISSING="$MISSING R2_SECRET_ACCESS_KEY"
+          [ -z "$R2_BUCKET_NAME" ] && MISSING="$MISSING R2_BUCKET_NAME"
+          if [ -n "$MISSING" ]; then
+            echo "::warning::Cloudflare R2 upload skipped — missing:$MISSING"
+            exit 0
+          fi
+          npm run upload-r2
 
       - name: Trigger Cloudflare Workers web rebuild
-        if: ${{ secrets.CLOUDFLARE_DEPLOY_HOOK_URL != '' }}
+        env:
+          CLOUDFLARE_DEPLOY_HOOK_URL: ${{ secrets.CLOUDFLARE_DEPLOY_HOOK_URL }}
         run: |
-          curl -fsSL -X POST "${{ secrets.CLOUDFLARE_DEPLOY_HOOK_URL }}"
+          if [ -z "$CLOUDFLARE_DEPLOY_HOOK_URL" ]; then
+            echo "No CLOUDFLARE_DEPLOY_HOOK_URL secret configured — skipping web rebuild trigger."
+            exit 0
+          fi
+          curl -fsSL -X POST "$CLOUDFLARE_DEPLOY_HOOK_URL"
