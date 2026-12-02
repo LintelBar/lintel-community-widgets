@@ -1,8 +1,8 @@
 {
   "author": {
-    "name": "Jaison Klemer",
-    "github": "jaisonklemer",
-    "url": "https://github.com/jaisonklemer"
+    "name": "LintelBar Team",
+    "github": "LintelBar",
+    "url": "https://github.com/LintelBar"
   },
   "description": "Keeps a local history of copied text and images right in your Lintel bar. Click any entry to restore it to the Windows clipboard, pin favorites so they are never trimmed, remove individual items, or clear history in one click. All captured snippets and images are stored locally under %LOCALAPPDATA%\\Lintel\\clipboard-history.",
   "tags": ["clipboard", "history", "productivity", "images", "utilities"],
