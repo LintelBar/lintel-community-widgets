@@ -40,7 +40,11 @@ const RESERVED_NATIVE_IDS = new Set([
   "keyboard",
   "focus",
   "breakreminder",
+  "reminders",
+  "finance",
+  "clipboard",
   "systemtray",
+  "notifications",
   "controlcenter",
 ]);
 
@@ -67,9 +71,10 @@ const KNOWN_CAPABILITIES = new Set([
   "http.post",
   "fs.read",
   "media.control",
+  "notifications",
 ]);
 
-const NON_DATA_CAPABILITIES = new Set(["media.control", "http.post", "fs.read"]);
+const NON_DATA_CAPABILITIES = new Set(["media.control", "http.post", "fs.read", "notifications"]);
 
 const FORBIDDEN_EXTENSIONS = new Set([
   ".exe",
