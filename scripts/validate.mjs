@@ -9,6 +9,8 @@ import * as acorn from "acorn";
 const ROOT = process.cwd();
 const WIDGETS_DIR = path.join(ROOT, "widgets");
 const SCHEMA_PATH = path.join(ROOT, "scripts", "schema", "widget.schema.json");
+const SCHEMA_URL = process.env.LINTEL_SCHEMA_URL || "https://lintel.klemer.dev/docs/schema/widget.schema.json";
+const SCHEMA_FETCH_TIMEOUT_MS = 5000;
 
 const MAX_MANIFEST_BYTES = 64 * 1024;
 const MAX_SCRIPT_TOTAL_BYTES = 256 * 1024;
@@ -108,7 +110,7 @@ const MAINTAINERS = new Set(
 );
 
 function parseArgs(argv) {
-  const args = { widgets: [], baseRef: null, allowInfra: false };
+  const args = { widgets: [], baseRef: null, allowInfra: false, offline: process.env.LINTEL_SCHEMA_OFFLINE === "1" };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === "--widget" && argv[i + 1]) {
@@ -117,9 +119,39 @@ function parseArgs(argv) {
       args.baseRef = argv[++i];
     } else if (a === "--allow-infra") {
       args.allowInfra = true;
+    } else if (a === "--offline") {
+      args.offline = true;
     }
   }
   return args;
+}
+
+async function loadWidgetSchema(offline) {
+  if (!offline) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), SCHEMA_FETCH_TIMEOUT_MS);
+    try {
+      const res = await fetch(SCHEMA_URL, {
+        signal: controller.signal,
+        headers: { Accept: "application/json" },
+      });
+      if (res.ok) {
+        const remote = await res.json();
+        if (remote && typeof remote === "object" && remote.$schema && remote.properties) {
+          console.log(`Schema: live (${SCHEMA_URL})`);
+          return remote;
+        }
+      }
+      console.warn(`Schema: live fetch from ${SCHEMA_URL} returned HTTP ${res.status}; falling back to local copy.`);
+    } catch (err) {
+      console.warn(`Schema: live fetch failed (${err.message}); falling back to local copy.`);
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  console.log("Schema: local fallback (scripts/schema/widget.schema.json)");
+  return JSON.parse(fs.readFileSync(SCHEMA_PATH, "utf8"));
 }
 
 function git(args, allowFail = false) {
@@ -529,9 +561,9 @@ function validatePrRules(baseRef, allowInfra, errors) {
   return { changedWidgetIds: [...changedWidgets] };
 }
 
-function main() {
+async function main() {
   const args = parseArgs(process.argv.slice(2));
-  const schema = JSON.parse(fs.readFileSync(SCHEMA_PATH, "utf8"));
+  const schema = await loadWidgetSchema(args.offline);
   const ajv = new Ajv2020({ allErrors: true, strict: false });
   addFormats(ajv);
   const validateSchema = ajv.compile(schema);
@@ -643,4 +675,7 @@ function main() {
   console.log(`\nValidated ${targets.length} widget(s) successfully.`);
 }
 
-main();
+main().catch((err) => {
+  console.error(err);
+  process.exit(1);
+});
