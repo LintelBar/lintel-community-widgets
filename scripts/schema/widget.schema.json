@@ -172,7 +172,8 @@
                       "not": {
                         "enum": [
                           "toggle",
-                          "input"
+                          "input",
+                          "chips"
                         ]
                       }
                     },
@@ -250,7 +251,11 @@
                           "toggle",
                           "buttons",
                           "image",
-                          "input"
+                          "input",
+                          "header",
+                          "markdown",
+                          "chips",
+                          "empty"
                         ]
                       }
                     }
@@ -288,6 +293,48 @@
                       "not": {
                         "required": [
                           "actions"
+                        ]
+                      }
+                    },
+                    {
+                      "not": {
+                        "required": [
+                          "subtitle"
+                        ]
+                      }
+                    },
+                    {
+                      "not": {
+                        "required": [
+                          "badge"
+                        ]
+                      }
+                    },
+                    {
+                      "not": {
+                        "required": [
+                          "valueTone"
+                        ]
+                      }
+                    },
+                    {
+                      "not": {
+                        "required": [
+                          "badgeTone"
+                        ]
+                      }
+                    },
+                    {
+                      "not": {
+                        "required": [
+                          "maxHeight"
+                        ]
+                      }
+                    },
+                    {
+                      "not": {
+                        "required": [
+                          "backAction"
                         ]
                       }
                     }
@@ -610,7 +657,7 @@
         "warning",
         "danger"
       ],
-      "description": "Experimental (apiVersion 1.1+). Optional semantic tone mapped to host theme tokens: default, muted, accent, success, warning, or danger. Supported on bar, text, row, and progress. Free-form colors are not supported."
+      "description": "Experimental (apiVersion 1.1+). Optional semantic tone mapped to host theme tokens: default, muted, accent, success, warning, or danger. Supported on bar, text, row and progress, and as valueTone/badgeTone on row and list. Free-form colors are not supported."
     },
     "action": {
       "type": "string",
@@ -642,7 +689,7 @@
         },
         "icon": {
           "type": "string",
-          "description": "Optional icon glyph displayed in the button."
+          "description": "Optional icon shown in the button: a Hugeicons export name from Lintel's bundled catalog or a Segoe Fluent Icons glyph. Required for 'header' actions. When set, the label becomes the tooltip."
         },
         "style": {
           "type": "string",
@@ -681,7 +728,7 @@
       "properties": {
         "icon": {
           "type": "string",
-          "description": "Segoe Fluent Icons glyph shown in the bar, usually written as a JSON Unicode escape."
+          "description": "Hugeicons export name from Lintel's bundled catalog (for example 'News01Icon') or a Segoe Fluent Icons glyph, usually written as a JSON Unicode escape. An unknown name shows a placeholder icon."
         },
         "text": {
           "type": "string",
@@ -734,7 +781,7 @@
       "required": [
         "type"
       ],
-      "description": "Schema for popoverItem in a Lintel widget manifest. Interactive items 'button', 'buttons', and 'image' require apiVersion 1.1+; 'toggle' and 'input' require runtime 'script' and apiVersion 1.1+.",
+      "description": "Schema for popoverItem in a Lintel widget manifest. Interactive items 'button', 'buttons', 'image' and 'header' require apiVersion 1.1+; 'toggle', 'input' and 'chips' require runtime 'script' and apiVersion 1.1+; 'markdown' and 'empty' require apiVersion 1.1+.",
       "properties": {
         "type": {
           "type": "string",
@@ -751,13 +798,17 @@
             "buttons",
             "tabs",
             "image",
-            "input"
+            "input",
+            "header",
+            "markdown",
+            "chips",
+            "empty"
           ],
-          "description": "Component type. 'button', 'buttons', and 'image' are experimental and require apiVersion 1.1+; 'toggle' and 'input' are experimental and require runtime 'script' and apiVersion 1.1+."
+          "description": "Component type. 'button', 'buttons', 'image', 'header', 'markdown' and 'empty' are experimental and require apiVersion 1.1+; 'toggle', 'input' and 'chips' are experimental and require runtime 'script' and apiVersion 1.1+."
         },
         "text": {
           "type": "string",
-          "description": "Text or caption; supports bindings where applicable."
+          "description": "Text or caption; supports bindings where applicable. For 'markdown' it is the Markdown source; for 'empty' it is the optional hint."
         },
         "label": {
           "type": "string",
@@ -842,7 +893,7 @@
           "type": "array",
           "minItems": 1,
           "maxItems": 3,
-          "description": "Experimental (apiVersion 1.1+). Up to 3 inline secondary action buttons per 'list' row.",
+          "description": "Experimental (apiVersion 1.1+). Up to 3 inline secondary action buttons per 'list' row, or up to 3 icon buttons (icon required) on the right of a 'header'.",
           "items": {
             "$ref": "#/$defs/buttonItem"
           }
@@ -861,7 +912,7 @@
         },
         "icon": {
           "type": "string",
-          "description": "Optional icon glyph for 'button' items."
+          "description": "Optional icon: a Hugeicons export name from Lintel's bundled catalog (for example 'News01Icon') or a Segoe Fluent Icons glyph. Used by 'button', 'header', 'empty' and chip items. An unknown name shows a placeholder icon and writes a warning to the widget log."
         },
         "style": {
           "type": "string",
@@ -880,11 +931,7 @@
         "items": {
           "type": "array",
           "minItems": 1,
-          "maxItems": 4,
-          "description": "Up to 4 button items displayed in a row for the 'buttons' component (experimental, requires apiVersion 1.1+).",
-          "items": {
-            "$ref": "#/$defs/buttonItem"
-          }
+          "description": "List of nested entries: 1 to 4 button objects for 'buttons', or 2 to 12 chip objects ({ id, label, icon? }) for 'chips'."
         },
         "action": {
           "$ref": "#/$defs/action"
@@ -903,12 +950,42 @@
             "string",
             "null"
           ],
-          "description": "Initial tab ID or binding that resolves to a tab ID. Defaults to the first tab."
+          "description": "Initial tab ID (for 'tabs') or chip ID (for 'chips'), or a binding that resolves to one. Defaults to the first tab/chip."
         },
         "labels": {
           "enum": ["auto", "icons"],
           "default": "auto",
           "description": "Header labels. auto shows icon and title, and switches to icons only when titles do not fit. icons always shows only the icons of tabs that have one; the title stays as tooltip."
+        },
+        "title": {
+          "type": "string",
+          "description": "Experimental (apiVersion 1.1+). Required title of 'header' and 'empty' items; supports bindings."
+        },
+        "subtitle": {
+          "type": "string",
+          "description": "Experimental (apiVersion 1.1+). Muted second line under the label of a 'row'/'list' item or under the title of a 'header'; supports bindings such as {item.author}."
+        },
+        "badge": {
+          "type": "string",
+          "description": "Experimental (apiVersion 1.1+). Short pill shown on the right of a 'row'/'list' item, before the value; supports bindings."
+        },
+        "valueTone": {
+          "$ref": "#/$defs/tone",
+          "description": "Experimental (apiVersion 1.1+). Theme tone for the value of a 'row'/'list' item."
+        },
+        "badgeTone": {
+          "$ref": "#/$defs/tone",
+          "description": "Experimental (apiVersion 1.1+). Theme tone for the text of the badge of a 'row'/'list' item."
+        },
+        "maxHeight": {
+          "type": "number",
+          "minimum": 48,
+          "maximum": 600,
+          "description": "Experimental (apiVersion 1.1+). Maximum height in UI units (48 to 600) of a 'list', 'tabs' panel or 'markdown' block before it scrolls on its own; 'markdown' defaults to 280."
+        },
+        "backAction": {
+          "$ref": "#/$defs/action",
+          "description": "Experimental (apiVersion 1.1+). Action of the back button of a 'header'; it replaces the header icon."
         }
       },
       "allOf": [
@@ -1118,7 +1195,15 @@
           "then": {
             "required": [
               "items"
-            ]
+            ],
+            "properties": {
+              "items": {
+                "maxItems": 4,
+                "items": {
+                  "$ref": "#/$defs/buttonItem"
+                }
+              }
+            }
           }
         },
         {
@@ -1209,6 +1294,96 @@
               ]
             }
           }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "header"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "required": [
+              "title"
+            ],
+            "properties": {
+              "actions": {
+                "items": {
+                  "required": [
+                    "icon"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "markdown"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "required": [
+              "text"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "chips"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "required": [
+              "items",
+              "action"
+            ],
+            "properties": {
+              "items": {
+                "minItems": 2,
+                "maxItems": 12,
+                "items": {
+                  "$ref": "#/$defs/chipItem"
+                }
+              },
+              "action": {
+                "$ref": "#/$defs/scriptAction"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "empty"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "required": [
+              "title"
+            ]
+          }
         }
       ]
     },
@@ -1235,7 +1410,7 @@
             "string",
             "null"
           ],
-          "description": "Optional Hugeicons export name supported by Lintel."
+          "description": "Optional Hugeicons export name from Lintel's bundled catalog (a missing 'Icon' suffix and other casing are tolerated)."
         },
         "children": {
           "type": "array",
@@ -1250,6 +1425,31 @@
               }
             }
           }
+        }
+      }
+    },
+    "chipItem": {
+      "type": "object",
+      "required": [
+        "id",
+        "label"
+      ],
+      "additionalProperties": false,
+      "description": "Chip of a 'chips' item (experimental, script runtime, apiVersion 1.1+). Clicking it calls the item's script action with { value: id }.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "\\S",
+          "description": "Unique, case-sensitive ID within the chip group, sent as the action value."
+        },
+        "label": {
+          "type": "string",
+          "pattern": "\\S",
+          "description": "Literal chip label."
+        },
+        "icon": {
+          "type": "string",
+          "description": "Optional Hugeicons export name or Segoe Fluent Icons glyph."
         }
       }
     }
