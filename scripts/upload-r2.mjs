@@ -1,7 +1,12 @@
 #!/usr/bin/env node
 import fs from "node:fs";
 import path from "node:path";
-import { S3Client, PutObjectCommand } from "@aws-sdk/client-s3";
+import {
+  DeleteObjectsCommand,
+  ListObjectsV2Command,
+  PutObjectCommand,
+  S3Client,
+} from "@aws-sdk/client-s3";
 
 const ROOT = process.cwd();
 const DIST_DIR = path.join(ROOT, "dist");
@@ -39,6 +44,51 @@ function walk(dir, baseDir = dir, out = []) {
     else if (entry.isFile()) out.push({ full, key });
   }
   return out;
+}
+
+async function pruneRemovedWidgets(s3, bucket, activeWidgetIds) {
+  const staleKeys = [];
+  let continuationToken;
+
+  do {
+    const page = await s3.send(
+      new ListObjectsV2Command({
+        Bucket: bucket,
+        Prefix: "v1/packages/",
+        ContinuationToken: continuationToken,
+      })
+    );
+
+    for (const obj of page.Contents || []) {
+      const key = obj.Key;
+      if (!key) continue;
+      // Key format: v1/packages/<widgetId>/<version>/<filename>
+      const parts = key.split("/");
+      const widgetId = parts[2];
+      if (widgetId && !activeWidgetIds.has(widgetId)) {
+        staleKeys.push(key);
+      }
+    }
+
+    continuationToken = page.IsTruncated ? page.NextContinuationToken : undefined;
+  } while (continuationToken);
+
+  if (staleKeys.length === 0) return;
+
+  for (let i = 0; i < staleKeys.length; i += 1000) {
+    const batch = staleKeys.slice(i, i + 1000).map((Key) => ({ Key }));
+    await s3.send(
+      new DeleteObjectsCommand({
+        Bucket: bucket,
+        Delete: { Objects: batch, Quiet: false },
+      })
+    );
+    for (const { Key } of batch) {
+      console.log(`DELETED  ${Key}`);
+    }
+  }
+
+  console.log(`Pruned ${staleKeys.length} object(s) for removed widget(s).`);
 }
 
 async function main() {
@@ -79,7 +129,12 @@ async function main() {
     console.log(`UPLOADED ${key} (${body.length} bytes)`);
   }
 
-  console.log(`\nUploaded ${ordered.length} object(s) to R2 bucket "${bucket}".`);
+  const registryPath = path.join(DIST_DIR, "v1", "registry.json");
+  const registry = JSON.parse(fs.readFileSync(registryPath, "utf8"));
+  const activeWidgetIds = new Set((registry.widgets || []).map((w) => w.id));
+  await pruneRemovedWidgets(s3, bucket, activeWidgetIds);
+
+  console.log(`\nSynced ${ordered.length} object(s) to R2 bucket "${bucket}".`);
 }
 
 main().catch((err) => {
