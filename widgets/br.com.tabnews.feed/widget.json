@@ -1,0 +1,148 @@
+{
+  "$schema": "https://lintel.klemer.dev/docs/schema/widget.schema.json",
+  "manifestVersion": 1,
+  "apiVersion": "1.1",
+  "id": "br.com.tabnews.feed",
+  "name": "TabNews",
+  "version": "1.0.0",
+  "category": "dev",
+  "summary": "Leia publicações do TabNews (Relevantes, Recentes, Antigos e seus posts) e vote com TabCoins direto na barra.",
+  "runtime": "script",
+  "script": {
+    "entry": "main.js",
+    "intervalSeconds": 600,
+    "ui": true
+  },
+  "permissions": [
+    {
+      "capability": "http.get",
+      "scope": {
+        "hosts": [
+          "www.tabnews.com.br"
+        ]
+      },
+      "reason": "Buscar feeds, conteúdo das publicações e dados do usuário autenticado na API do TabNews."
+    },
+    {
+      "capability": "http.post",
+      "scope": {
+        "hosts": [
+          "www.tabnews.com.br"
+        ]
+      },
+      "reason": "Enviar votos (+1/-1 TabCoin) em publicações quando o cookie de sessão estiver configurado."
+    },
+    {
+      "capability": "images.remote",
+      "reason": "Carregar imagens remotas incorporadas no Markdown das publicações do TabNews."
+    }
+  ],
+  "secrets": [
+    {
+      "key": "session",
+      "label": "Cookie session_id do TabNews (opcional)",
+      "description": "Valor do cookie HttpOnly session_id obtido em tabnews.com.br (DevTools -> Application -> Cookies) para ver seus TabCoins, seus posts e votar.",
+      "hosts": [
+        "www.tabnews.com.br"
+      ],
+      "required": false
+    }
+  ],
+  "settings": {
+    "version": 1,
+    "fields": [
+      {
+        "key": "barDisplay",
+        "type": "select",
+        "label": "Exibição na barra",
+        "default": "name",
+        "options": [
+          { "value": "icon_only", "label": "Apenas ícone" },
+          { "value": "name", "label": "TabNews" },
+          { "value": "tabcoins", "label": "TabNews · TabCoins (se logado)" },
+          { "value": "tabcoins_only", "label": "Apenas TabCoins (se logado)" },
+          { "value": "tabcash", "label": "TabNews · TabCash (se logado)" },
+          { "value": "tabcoins_tabcash", "label": "TabNews · TabCoins e TabCash (se logado)" },
+          { "value": "top_post", "label": "Título do post em destaque" }
+        ]
+      },
+      {
+        "key": "username",
+        "type": "text",
+        "label": "Usuário do TabNews (opcional se usar session_id)",
+        "default": ""
+      },
+      {
+        "key": "perPage",
+        "type": "number",
+        "label": "Publicações por página (5 a 20)",
+        "default": 10,
+        "min": 5,
+        "max": 20
+      },
+      {
+        "key": "maxPreviewChars",
+        "type": "number",
+        "label": "Limite de caracteres no leitor interno",
+        "default": 3000,
+        "min": 800,
+        "max": 8000
+      },
+      {
+        "key": "fontFamily",
+        "type": "select",
+        "label": "Fonte do leitor",
+        "default": "reading",
+        "options": [
+          { "value": "system", "label": "Padrão do sistema" },
+          { "value": "reading", "label": "Leitura (confortável)" },
+          { "value": "serif", "label": "Serifa (editorial)" },
+          { "value": "mono", "label": "Monoespaçada (código)" }
+        ]
+      },
+      {
+        "key": "fontSize",
+        "type": "select",
+        "label": "Tamanho da fonte do leitor",
+        "default": "md",
+        "options": [
+          { "value": "sm", "label": "Pequeno" },
+          { "value": "md", "label": "Médio" },
+          { "value": "lg", "label": "Grande" },
+          { "value": "xl", "label": "Extra grande" }
+        ]
+      },
+      {
+        "key": "lineHeight",
+        "type": "select",
+        "label": "Espaçamento entre linhas",
+        "default": "relaxed",
+        "options": [
+          { "value": "compact", "label": "Compacto" },
+          { "value": "normal", "label": "Normal" },
+          { "value": "relaxed", "label": "Espaçado (melhor leitura)" }
+        ]
+      }
+    ]
+  },
+  "bar": {
+    "icon": "\uE8A5",
+    "text": "TabNews",
+    "tooltip": "TabNews — carregando publicações..."
+  },
+  "popover": {
+    "width": 560,
+    "items": [
+      {
+        "type": "header",
+        "title": "TabNews",
+        "subtitle": "Carregando publicações..."
+      },
+      {
+        "type": "empty",
+        "title": "Carregando...",
+        "text": "Buscando as últimas publicações do TabNews."
+      }
+    ]
+  }
+}

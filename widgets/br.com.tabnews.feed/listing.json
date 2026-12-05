@@ -1,0 +1,11 @@
+{
+  "author": {
+    "name": "Jaison Klemer",
+    "github": "jaisonklemer",
+    "url": "https://github.com/jaisonklemer"
+  },
+  "description": "Leia publicações do TabNews (Relevantes, Recentes, Antigos e seus posts), visualize e responda comentários em threads, vote com TabCoins e personalize fonte, tamanho, espaçamento e exibição na barra. Suporta modo público e autenticado via cookie session_id.",
+  "tags": ["dev", "news", "tabnews", "brasil", "reading"],
+  "license": "MIT",
+  "minLintelVersion": "0.1.0"
+}
