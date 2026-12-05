@@ -423,7 +423,7 @@
         "capability": {
           "type": "string",
           "minLength": 1,
-          "description": "Data or network capability provided by Lintel, such as system.cpu, system.gpu, network.ping, location.approximate, weather, http.get, http.post (experimental, script runtime), fs.read (experimental, script runtime), media.control (action-only), or notifications (experimental, script runtime, for ctx.notify; no scope)."
+          "description": "Data or network capability provided by Lintel, such as system.cpu, system.gpu, network.ping, location.approximate, weather, http.get, http.post (experimental, script runtime), fs.read (experimental, script runtime), images.remote (experimental; no scope; lets image, thumbnail and Markdown images load from any public HTTPS host), media.control (action-only), or notifications (experimental, script runtime, for ctx.notify; no scope)."
         },
         "required": {
           "type": "boolean",
@@ -435,7 +435,7 @@
             "object",
             "null"
           ],
-          "description": "Optional capability scope. http.get, http.post, and network.ping require at least one valid host under hosts. fs.read requires at least one path pattern under paths."
+          "description": "Optional capability scope. http.get, http.post, and network.ping require at least one valid host under hosts. fs.read requires at least one path pattern under paths. images.remote must not have a scope."
         }
       },
       "allOf": [
@@ -560,9 +560,10 @@
             "text",
             "number",
             "boolean",
-            "choice"
+            "choice",
+            "select"
           ],
-          "description": "Type constrained by the listed enum values."
+          "description": "Type constrained by the listed enum values. select is an alias of choice and renders a dropdown."
         },
         "label": {
           "type": "string",
@@ -606,7 +607,7 @@
           "if": {
             "properties": {
               "type": {
-                "const": "choice"
+                "enum": ["choice", "select"]
               }
             },
             "required": [
@@ -707,6 +708,13 @@
           "type": "boolean",
           "default": false,
           "description": "Optional disabled state for the button."
+        },
+        "loading": {
+          "anyOf": [
+            { "type": "boolean" },
+            { "type": "string", "pattern": "\\{.+\\}" }
+          ],
+          "description": "Experimental (apiVersion 1.1+). Shows a spinner instead of the icon and ignores clicks while true. Boolean or a binding such as {script.loading}."
         }
       }
     },
@@ -905,7 +913,7 @@
         "max": {
           "type": "number",
           "exclusiveMinimum": 0,
-          "description": "Chart/progress upper bound or list row count (1 to 20)."
+          "description": "Chart/progress upper bound or list row count (1 to 100)."
         },
         "tone": {
           "$ref": "#/$defs/tone"
@@ -970,12 +978,46 @@
           "description": "Experimental (apiVersion 1.1+). Short pill shown on the right of a 'row'/'list' item, before the value; supports bindings."
         },
         "valueTone": {
-          "$ref": "#/$defs/tone",
-          "description": "Experimental (apiVersion 1.1+). Theme tone for the value of a 'row'/'list' item."
+          "anyOf": [
+            { "$ref": "#/$defs/tone" },
+            { "type": "string", "pattern": "\\{.+\\}" }
+          ],
+          "description": "Experimental (apiVersion 1.1+). Theme tone for the value of a 'row'/'list' item, or a binding such as {item.valueTone} that resolves to a tone per row (unknown values use the default tone)."
         },
         "badgeTone": {
-          "$ref": "#/$defs/tone",
-          "description": "Experimental (apiVersion 1.1+). Theme tone for the text of the badge of a 'row'/'list' item."
+          "anyOf": [
+            { "$ref": "#/$defs/tone" },
+            { "type": "string", "pattern": "\\{.+\\}" }
+          ],
+          "description": "Experimental (apiVersion 1.1+). Theme tone for the text of the badge of a 'row'/'list' item, or a binding such as {item.badgeTone} that resolves to a tone per row (unknown values use the default tone)."
+        },
+        "fontFamily": {
+          "anyOf": [
+            { "enum": ["system", "serif", "reading", "mono"] },
+            { "type": "string", "pattern": "\\{.+\\}" }
+          ],
+          "description": "Experimental (apiVersion 1.1+). Curated font preset for 'text' and 'markdown' items: system (Segoe UI), serif (Georgia), reading (Atkinson Hyperlegible / Lexend) or mono (Cascadia Code). May be a binding such as {settings.font}."
+        },
+        "fontSize": {
+          "anyOf": [
+            { "enum": ["sm", "md", "lg", "xl"] },
+            { "type": "string", "pattern": "\\{.+\\}" }
+          ],
+          "description": "Experimental (apiVersion 1.1+). Semantic size for 'text' and 'markdown' items: sm (11 px), md (12 px, default), lg (14 px) or xl (16 px). May be a binding such as {settings.size}."
+        },
+        "lineHeight": {
+          "anyOf": [
+            { "enum": ["compact", "normal", "relaxed"] },
+            { "type": "string", "pattern": "\\{.+\\}" }
+          ],
+          "description": "Experimental (apiVersion 1.1+). Line spacing of a 'markdown' item: compact, normal or relaxed. May be a binding such as {settings.spacing}."
+        },
+        "loading": {
+          "anyOf": [
+            { "type": "boolean" },
+            { "type": "string", "pattern": "\\{.+\\}" }
+          ],
+          "description": "Experimental (apiVersion 1.1+). Shows a spinner on a 'button' or 'header' (and on header actions) and ignores clicks while true. Boolean or a binding such as {script.loading}."
         },
         "maxHeight": {
           "type": "number",

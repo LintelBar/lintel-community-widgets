@@ -74,9 +74,33 @@ const KNOWN_CAPABILITIES = new Set([
   "fs.read",
   "media.control",
   "notifications",
+  "images.remote",
 ]);
 
-const NON_DATA_CAPABILITIES = new Set(["media.control", "http.post", "fs.read", "notifications"]);
+const NON_DATA_CAPABILITIES = new Set(["media.control", "http.post", "fs.read", "notifications", "images.remote"]);
+
+// The published schema is the source of truth for capabilities. Merge every capability it
+// declares (an `enum` on a `capability` property, or names documented in its description) so
+// new Lintel capabilities are accepted without having to update this hard-coded list.
+const CAPABILITY_NAME_PATTERN = /\b(?!ctx\.)[a-z][a-zA-Z]*\.[a-z][a-zA-Z]*\b/g;
+
+function collectSchemaCapabilities(node, found = new Set()) {
+  if (Array.isArray(node)) {
+    for (const item of node) collectSchemaCapabilities(item, found);
+    return found;
+  }
+  if (!node || typeof node !== "object") return found;
+  const capability = node.properties?.capability;
+  if (capability && typeof capability === "object") {
+    for (const value of capability.enum || []) if (typeof value === "string") found.add(value);
+    if (typeof capability.const === "string") found.add(capability.const);
+    for (const match of String(capability.description || "").matchAll(CAPABILITY_NAME_PATTERN)) {
+      found.add(match[0]);
+    }
+  }
+  for (const value of Object.values(node)) collectSchemaCapabilities(value, found);
+  return found;
+}
 
 const FORBIDDEN_EXTENSIONS = new Set([
   ".exe",
@@ -567,6 +591,7 @@ async function main() {
   const ajv = new Ajv2020({ allErrors: true, strict: false });
   addFormats(ajv);
   const validateSchema = ajv.compile(schema);
+  for (const cap of collectSchemaCapabilities(schema)) KNOWN_CAPABILITIES.add(cap);
 
   const globalErrors = [];
   if (args.baseRef) {
