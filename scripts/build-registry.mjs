@@ -12,7 +12,8 @@ const V1_DIR = path.join(DIST_DIR, "v1");
 const PACKAGES_DIR = path.join(V1_DIR, "packages");
 
 const PREVIEW_FILENAMES = ["preview.png", "preview.webp", "preview.jpg", "preview.jpeg"];
-const META_ONLY_FILES = new Set(["listing.json", ...PREVIEW_FILENAMES]);
+const SCREENSHOT_PATTERN = /^screenshot-([1-3])\.(png|webp|jpg|jpeg)$/;
+const isMetaOnly = (rel) => rel === "listing.json" || PREVIEW_FILENAMES.includes(rel) || SCREENSHOT_PATTERN.test(rel);
 const FIXED_ZIP_DATE = new Date("2025-01-01T00:00:00.000Z");
 
 const PUBLIC_URL = (process.env.R2_PUBLIC_URL || "https://registry.lintel.klemer.dev").replace(/\/+$/, "");
@@ -50,7 +51,7 @@ async function buildWidget(folder, headCommit) {
   const listing = JSON.parse(fs.readFileSync(path.join(widgetDir, "listing.json"), "utf8").replace(/^\uFEFF/, ""));
 
   const allFiles = listFilesSorted(widgetDir);
-  const packageFiles = allFiles.filter((f) => !META_ONLY_FILES.has(f.rel));
+  const packageFiles = allFiles.filter((f) => !isMetaOnly(f.rel));
   const previewFile = allFiles.find((f) => PREVIEW_FILENAMES.includes(f.rel)) || null;
 
   // Deterministic zip with <id>/ top-level folder (matches WidgetPackageImporter.cs)
@@ -82,6 +83,15 @@ async function buildWidget(folder, headCommit) {
     fs.copyFileSync(previewFile.full, path.join(versionDir, previewFile.rel));
     previewUrl = `${PUBLIC_URL}/v1/packages/${manifest.id}/${manifest.version}/${previewFile.rel}`;
   }
+
+  const screenshots = allFiles
+    .filter((f) => SCREENSHOT_PATTERN.test(f.rel))
+    .sort((a, b) => Number(SCREENSHOT_PATTERN.exec(a.rel)[1]) - Number(SCREENSHOT_PATTERN.exec(b.rel)[1]))
+    .slice(0, 3)
+    .map((f) => {
+      fs.copyFileSync(f.full, path.join(versionDir, f.rel));
+      return `${PUBLIC_URL}/v1/packages/${manifest.id}/${manifest.version}/${f.rel}`;
+    });
 
   const commitSha =
     git(["log", "-n", "1", "--format=%H", "--", `widgets/${folder}`], headCommit) || headCommit || "main";
@@ -135,6 +145,7 @@ async function buildWidget(folder, headCommit) {
     files: packageFiles.map((f) => ({ path: f.rel, sizeBytes: f.size })),
     downloadUrl: `${PUBLIC_URL}/v1/packages/${manifest.id}/${manifest.version}/${zipFilename}`,
     previewUrl,
+    screenshots,
     sha256,
     sizeBytes: zipBuffer.length,
     sourceUrl: `${REPO_URL}/tree/${commitSha}/widgets/${manifest.id}`,

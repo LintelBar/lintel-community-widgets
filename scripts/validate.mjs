@@ -124,7 +124,21 @@ const FORBIDDEN_EXTENSIONS = new Set([
 ]);
 
 const PREVIEW_FILENAMES = new Set(["preview.png", "preview.webp", "preview.jpg", "preview.jpeg"]);
-const META_ONLY_FILES = new Set(["listing.json", ...PREVIEW_FILENAMES]);
+const SCREENSHOT_PATTERN = /^screenshot-([1-3])\.(png|webp|jpg|jpeg)$/;
+const MAX_SCREENSHOTS = 3;
+const META_ONLY_FILES = new Set([
+  "listing.json",
+  ...PREVIEW_FILENAMES,
+  ...[1, 2, 3].flatMap((n) => ["png", "webp", "jpg", "jpeg"].map((ext) => `screenshot-${n}.${ext}`)),
+]);
+
+function hasImageSignature(filePath) {
+  const buf = fs.readFileSync(filePath).subarray(0, 12);
+  const png = buf.length >= 8 && buf.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]));
+  const jpg = buf.length >= 3 && buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff;
+  const webp = buf.length >= 12 && buf.toString("ascii", 0, 4) === "RIFF" && buf.toString("ascii", 8, 12) === "WEBP";
+  return png || jpg || webp;
+}
 
 const MAINTAINERS = new Set(
   (process.env.LINTEL_MAINTAINERS || "jaisonklemer")
@@ -635,6 +649,27 @@ async function main() {
       for (const p of previewFiles) {
         if (p.size > MAX_PREVIEW_BYTES) {
           errors.push(`Preview image ${p.rel} exceeds 1 MiB (${p.size} bytes).`);
+        }
+      }
+
+      const screenshotFiles = files.filter((f) => SCREENSHOT_PATTERN.test(f.rel));
+      if (screenshotFiles.length > MAX_SCREENSHOTS) {
+        errors.push(`At most ${MAX_SCREENSHOTS} screenshots are allowed; found ${screenshotFiles.length}.`);
+      }
+      const screenshotSlots = new Map();
+      for (const s of screenshotFiles) {
+        const slot = SCREENSHOT_PATTERN.exec(s.rel)[1];
+        if (screenshotSlots.has(slot)) {
+          errors.push(`Duplicate screenshot slot ${slot}: ${screenshotSlots.get(slot)} and ${s.rel}.`);
+        }
+        screenshotSlots.set(slot, s.rel);
+        if (s.size > MAX_PREVIEW_BYTES) {
+          errors.push(`Screenshot ${s.rel} exceeds 1 MiB (${s.size} bytes).`);
+        }
+      }
+      for (const img of [...previewFiles, ...screenshotFiles]) {
+        if (!hasImageSignature(path.join(widgetDir, img.rel))) {
+          errors.push(`${img.rel} is not a valid PNG, WebP, or JPEG image.`);
         }
       }
 

@@ -11,10 +11,25 @@ widgets/com.yourname.my-widget/
 ├── widget.json       # Required: Lintel manifest (tested in Lintel)
 ├── listing.json      # Required: Marketplace listing metadata (not bundled in the .zip)
 ├── main.js           # Required only if runtime is "script"
-└── preview.png       # Optional: Screenshot (PNG/WebP/JPG, max 1 MiB, not bundled in the .zip)
+├── preview.png       # Optional: catalog card thumbnail
+├── screenshot-1.png  # Optional: detail page carousel, slide 1
+├── screenshot-2.png  # Optional: slide 2
+└── screenshot-3.png  # Optional: slide 3
 ```
 
 > Do not commit `.lintel-imported`, `node_modules`, binaries (`.exe`, `.dll`, `.ps1`, `.bat`), or minified/obfuscated JS bundles.
+
+### Marketplace images (optional)
+
+| File | Where it appears |
+| --- | --- |
+| `preview.png` | Thumbnail on the widget card in the Marketplace catalog |
+| `screenshot-1.png` … `screenshot-3.png` | Carousel on the widget's Marketplace page, in numeric order (max 3) |
+
+- Formats: PNG, WebP or JPEG (`.png`, `.webp`, `.jpg`, `.jpeg`); max **1 MiB** each. A 16:9 aspect ratio works best; images are shown without cropping or stretching.
+- Without a preview, the catalog card uses `screenshot-1`. Without screenshots, the widget page shows the preview.
+- Images are **not** bundled in the `.zip`; they are published alongside the version, so bump `version` to change them.
+- Validation rejects more than 3 screenshots, duplicate numbers (e.g. `screenshot-1.png` + `screenshot-1.webp`), files over 1 MiB, and files that are not real PNG/WebP/JPEG images.
 
 ## 2. Create `listing.json`
 
